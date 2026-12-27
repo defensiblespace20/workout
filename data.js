@@ -136,7 +136,7 @@ function nextDay(sessions) {
   const last = strength(sessions).sort((a, b) => b.started - a.started)[0];
   return last ? ORDER[(ORDER.indexOf(last.day) + 1) % 4] : 'A';
 }
-const flowSecs = ids => ids.reduce((t, i) => t + (FLOW[i].sec + 5) * (FLOW[i].uni ? 2 : 1), 0);
+const flowSecs = ids => ids.reduce((t, i) => t + 10 + FLOW[i].sec + (FLOW[i].uni ? 5 + FLOW[i].sec : 0), 0);
 function minutes(day, sessions, weights, easy) {
   let t = flowSecs(WARM) + flowSecs(DAYS[day].cool);
   for (const [a, b, n] of DAYS[day].pairs) {

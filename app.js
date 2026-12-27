@@ -207,7 +207,9 @@ setInterval(() => {
 let F = null;
 function openFlow(ids, onDone) {
   const q = []; for (const id of ids) for (const side of (move(id).uni ? ['First side', 'Second side'] : [''])) q.push({ id, side, sec: ids.sec || FLOW[id].sec });
-  F = { q, i: 0, paused: false, ready: true, end: Date.now() + 5000, onDone }; drawFlow(); if (!sheet.open) sheet.showModal(); awake();
+  // 10 seconds to change exercises, 5 to switch sides or start a timed set
+  q.forEach((c, i) => c.prep = ids.sec || c.id === q[i - 1]?.id ? 5 : 10);
+  F = { q, i: 0, paused: false, ready: true, end: Date.now() + q[0].prep * 1000, onDone }; drawFlow(); if (!sheet.open) sheet.showModal(); awake();
 }
 function drawFlow() {
   const c = F.q[F.i], nx = F.q[F.i + 1];
@@ -226,7 +228,7 @@ function tickFlow(force) {
 }
 function stepFlow(d) {
   if (F.i + d >= F.q.length) { const f = F.onDone; F = null; sheet.close(); f?.(); return; }
-  F.i = Math.max(0, F.i + d); F.ready = true; F.end = Date.now() + 5000; F.left = 5; drawFlow();
+  F.i = Math.max(0, F.i + d); F.ready = true; F.left = F.q[F.i].prep; F.end = Date.now() + F.left * 1000; drawFlow();
 }
 
 // ---------- sheets ----------
