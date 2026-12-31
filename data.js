@@ -53,7 +53,11 @@ const EX = {
   incline: { n: 'Incline press', g: 'Push', m: 'Upper chest, shoulders', w: 25, c: 2, lo: 8, hi: 15, st: tempo('just above your chest', HALF),
     how: ['Set the bench to about 30 degrees and plant your feet.', 'Lower the dumbbells to the sides of your upper chest.', 'Press up and slightly together until your arms are straight.'],
     watch: 'Too steep a bench turns this into a shoulder press.', easy: 'Go lighter or lower the incline.' },
-  thrust: { n: 'Single-leg hip thrust', g: 'Legs', m: 'Glutes, hamstrings', w: 25, c: 1, uni: 1, lo: 8, hi: 12, st: tempo('at the top', PULL),
+  slbridge: { n: 'Single-leg glute bridge', g: 'Legs', m: 'Glutes, hamstrings', w: 25, c: 1, uni: 1, lo: 10, hi: 15, st: tempo('at the top', PULL),
+    how: ['Lie on the mat, one foot flat on the floor and the other leg lifted. Rest a dumbbell on the hip of your working leg and hold it there.', 'Drive through your heel until your shoulders, hips and knee line up.', 'Squeeze the glute, then lower until your hips just touch the mat. Finish one side, then switch.'],
+    watch: 'One hip dropping, or your lower back arching at the top. If your hamstring cramps, bring your heel closer.', easy: 'Hold no weight, or keep both feet on the floor.' },
+  // Retired: out of the program, kept so earlier logs still show
+  thrust: { old: 1, n: 'Single-leg hip thrust', g: 'Legs', m: 'Glutes, hamstrings', w: 25, c: 1, uni: 1, lo: 8, hi: 12, st: tempo('at the top', PULL),
     how: ['Put the bench against a wall so it cannot slide. Rest your upper back on its edge, dumbbell on your hip.', 'Lift one foot, then drive through the other heel until your hips are level with your shoulders.', 'Lower your hips toward the mat. Finish one side, then switch.'],
     watch: 'Arching the lower back at the top. Tuck your chin and ribs.', easy: 'Keep both feet on the floor.' },
   pullover: { n: 'Dumbbell pullover', g: 'Pull', m: 'Lats, chest', w: 25, c: 1, lo: 10, hi: 15, st: tempo('in the stretch overhead', HALF),
@@ -103,7 +107,7 @@ const WARM = ['catcow', 'bridge', 'wgs', 'reach'];
 const DAYS = {
   A: { n: 'Split squat and bench', pairs: [['split', 'bench', 3], ['row', 'lateral', 3], ['deadbug', 'triceps', 2]], cool: ['hipflexor', 'quad', 'chest', 'child'] },
   B: { n: 'Hinge and overhead', pairs: [['slrdl', 'press', 3], ['chestrow', 'curl', 3], ['sideplank', 'calf', 2]], cool: ['hamstring', 'figure4', 'latbench'] },
-  C: { n: 'Lunge and incline', pairs: [['lunge', 'incline', 3], ['thrust', 'pullover', 3], ['reardelt', 'crunch', 2]], cool: ['hipflexor', 'figure4', 'chest', 'needle'] },
+  C: { n: 'Lunge and incline', pairs: [['lunge', 'incline', 3], ['slbridge', 'pullover', 3], ['reardelt', 'crunch', 2]], cool: ['hipflexor', 'figure4', 'chest', 'needle'] },
   D: { n: 'Squat and push-up', pairs: [['squat', 'pushup', 3], ['brdl', 'row', 3], ['curl', 'march', 2]], cool: ['hamstring', 'quad', 'calfstretch', 'child'] }
 };
 const MOBILITY = ['catcow', 'wgs', 'hipflexor', 'hamstring', 'figure4', 'quad', 'calfstretch', 'latbench', 'needle', 'chest', 'child'];

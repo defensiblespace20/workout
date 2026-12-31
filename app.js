@@ -135,7 +135,7 @@ const V = {
   },
   exercises() {
     const all = { ...EX, ...FLOW }, groups = ['All', 'Legs', 'Push', 'Pull', 'Core', 'Warm-up', 'Stretch'];
-    return `<section class="stack"><h1>Exercises</h1><div class="chips" role="group" aria-label="Filter">${groups.map(g => `<button class="${g === filter ? 'on' : ''}" data-act="filter" data-g="${g}">${g}</button>`).join('')}</div><div class="grid">${Object.keys(all).filter(i => filter === 'All' || all[i].g === filter).map(i => `<button data-how="${i}"><span class="mat">${still(i, 1, '')}</span><strong>${all[i].n}</strong><small>${all[i].m}</small></button>`).join('')}</div></section>`;
+    return `<section class="stack"><h1>Exercises</h1><div class="chips" role="group" aria-label="Filter">${groups.map(g => `<button class="${g === filter ? 'on' : ''}" data-act="filter" data-g="${g}">${g}</button>`).join('')}</div><div class="grid">${Object.keys(all).filter(i => !all[i].old && (filter === 'All' || all[i].g === filter)).map(i => `<button data-how="${i}"><span class="mat">${still(i, 1, '')}</span><strong>${all[i].n}</strong><small>${all[i].m}</small></button>`).join('')}</div></section>`;
   },
   progress() {
     const done = D.sessions.filter(s => s.ended).sort((a, b) => b.started - a.started), m = new Date(monday(Date.now()));
@@ -144,8 +144,8 @@ const V = {
     const rows = done.filter(s => s.ex?.[chartId]?.reps.some(r => r)).slice(0, 12), tot = s => s.ex[chartId].reps.reduce((a, b) => a + b, 0), top = Math.max(1, ...rows.map(tot));
     return `<section class="stack"><h1>Progress</h1>${done.length ? '' : `<p>Finish your first workout and it will show up here, with each exercise’s weight, level and reps.</p><button class="go" data-tab="today">Go to today’s workout</button>`}
       <h2>Workouts per week</h2><div class="bars">${weeks.map(w => `<div><b>${w.n || ''}</b><i style="height:${w.n / max * 70}%"></i>${new Date(w.t).toLocaleDateString(undefined, { month: 'numeric', day: 'numeric' })}</div>`).join('')}</div></section>
-      <section class="stack"><h2>Exercise history</h2><select id="chart" aria-label="Exercise">${Object.keys(EX).map(i => `<option value="${i}" ${i === chartId ? 'selected' : ''}>${EX[i].n}</option>`).join('')}</select>
-      <p><b>Next time:</b> ${load(chartId, rx(chartId).w)}, ${EX[chartId].st[rx(chartId).s].n.toLowerCase()}, aim for ${rx(chartId).goal} ${unit(chartId)}.</p>
+      <section class="stack"><h2>Exercise history</h2><select id="chart" aria-label="Exercise">${Object.keys(EX).filter(i => !EX[i].old || done.some(s => s.ex?.[i])).map(i => `<option value="${i}" ${i === chartId ? 'selected' : ''}>${EX[i].n}</option>`).join('')}</select>
+      <p ${EX[chartId].old ? 'hidden' : ''}><b>Next time:</b> ${load(chartId, rx(chartId).w)}, ${EX[chartId].st[rx(chartId).s].n.toLowerCase()}, aim for ${rx(chartId).goal} ${unit(chartId)}.</p>
       ${rows.length ? `<div class="hist">${rows.map(s => { const e = s.ex[chartId]; return `<div><div class="row tight small"><b>${fmtDate(s.started)}</b><span>${load(chartId, esc(e.w))} · ${EX[chartId].st[e.s]?.n || ''} · ${esc(e.reps.filter(r => r).join(', '))}</span></div><div class="bar" style="width:${tot(s) / top * 100}%"></div></div>`; }).join('')}</div><p class="soft small">Bars show total ${EX[chartId].u === 'sec' ? 'seconds' : 'reps'}. They drop when the weight or level goes up.</p>` : '<p class="soft">Nothing logged for this exercise yet.</p>'}</section>
       ${done.length ? `<section class="stack"><div class="row"><h2>All workouts</h2><button class="plain" data-act="copy">Copy as CSV</button></div><ul class="list">${done.map(s => `<li><button class="name" data-act="open" data-id="${esc(s.id)}">${esc(dayName(s.day))}<span>${fmtDate(s.started)} · ${Math.max(1, Math.round((s.ended - s.started) / 60000))} min${s.easy ? ' · lighter week' : ''}</span></button></li>`).join('')}</ul></section>` : ''}
       <section class="stack"><h2>Backup</h2><p>Your log lives only on this phone. Save a backup file every couple of weeks, somewhere like iCloud Drive.</p><p class="soft small">${D.backupAt ? `Last backup: ${fmtDate(D.backupAt)}.` : 'No backup yet.'}</p><button class="go" data-act="backup">Save a backup file</button><label for="restore"><b>Restore from a backup</b></label><input id="restore" type="file" accept=".json,application/json"><p class="small" id="rmsg" role="status"></p></section>`;
@@ -171,7 +171,12 @@ function exCard(id, s) {
 }
 const flowList = (ids, i, s) => `<section class="stack"><div><h2>${i ? 'Stretch' : s.day === 'M' ? 'Mobility session' : 'Warm-up'}</h2><p class="soft">About ${Math.round(flowSecs(ids) / 60)} minutes. The timer moves you through each one.</p></div><button class="go big" data-flow="${i}">${s.flow?.[i] ? 'Do it again' : 'Start timer'}</button><div class="grid">${ids.map(id => `<button data-how="${id}"><span class="mat">${still(id, 1, '')}</span><strong>${FLOW[id].n}</strong><small>${FLOW[id].sec} sec${FLOW[id].uni ? ' each side' : ''}</small></button>`).join('')}</div></section>`;
 const flowIds = (s, i) => s.day === 'M' ? MOBILITY : i ? DAYS[s.day].cool : WARM;
+// A workout already under way when the program changes gets the new exercise too
+function fillIn(s) {
+  if (DAYS[s.day]) for (const [a, b, n] of DAYS[s.day].pairs) for (const id of [a, b]) if (!s.ex[id]) { const r = rx(id), k = s.easy ? 2 : n; s.ex[id] = { w: r.w, s: r.s, goal: r.goal, why: r.why, reps: Array(k).fill(r.goal), done: Array(k).fill(false) }; }
+}
 function sessionView() {
+  fillIn(D.active);
   const s = D.active, names = stepNames(s), i = Math.min(s.step, names.length - 1), flow = names.length === 1 || i === 0 || i === 4;
   const last = i === names.length - 1;
   return `<section class="hero row tight" style="padding-bottom:14px"><div><h3>${esc(dayName(s.day))}</h3><p id="elapsed">${clock((Date.now() - s.started) / 1000)} elapsed</p></div><button class="plain" data-act="leave">Leave</button></section>
@@ -238,7 +243,7 @@ function openHow(id) {
   openSheet(e.n, `<div class="mat" style="padding:10px 16px"><div style="max-width:460px;margin:auto">${moving(id)}</div></div><section class="stack"><p><b>Works:</b> ${e.m}. Shown in coral.</p>${poses(id, 'div')}<h3>How to do it</h3><ol>${e.how.map(h => `<li>${h}</li>`).join('')}</ol><h3>Watch for</h3><p>${e.watch}</p>${e.easy ? `<h3>To make it easier</h3><p>${e.easy}</p><h3>Levels</h3><ol>${e.st.map(s => `<li><b>${s.n}.</b> ${s.d}</li>`).join('')}</ol>` : ''}</section>`);
 }
 function openSummary(s) {
-  const sets = Object.values(s.ex).reduce((t, x) => t + x.reps.length, 0), ups = Object.keys(s.ex).filter(id => !s.easy && rx(id).up);
+  const sets = Object.values(s.ex).reduce((t, x) => t + x.reps.length, 0), ups = Object.keys(s.ex).filter(id => !s.easy && !EX[id].old && rx(id).up);
   openSheet('Workout saved', `<section class="stack"><p>${sets ? `${sets} sets in ` : ''}${Math.max(1, Math.round((s.ended - s.started) / 60000))} min. ${s.day === 'M' ? '' : `${weekCount(monday(Date.now()))} of ${D.settings.goal} workouts this week.`}</p>${ups.length ? `<h3>Moving up next time</h3><ul class="list">${ups.map(id => `<li><b>${EX[id].n}</b><div class="rx">${load(id, rx(id).w)}<span>${EX[id].st[rx(id).s].n}</span></div></li>`).join('')}</ul>` : ''}<button data-act="open" data-id="${s.id}">Review or correct it</button></section>`);
 }
 const toLocal = t => { const d = new Date(t); return new Date(t - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); };
